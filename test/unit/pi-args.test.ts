@@ -114,6 +114,35 @@ afterEach(() => {
 });
 
 describe("buildPiArgs session wiring", () => {
+	it("uses canonical packaged runtime extension paths", () => {
+		const normal = buildPiArgs({
+			baseArgs: ["-p"],
+			task: "hello",
+			sessionEnabled: false,
+			inheritProjectContext: false,
+			inheritSkills: false,
+		});
+		const normalExtensions = normal.args
+			.map((arg, index) => arg === "--extension" ? normal.args[index + 1] : undefined)
+			.filter((value): value is string => Boolean(value));
+		assert.ok(normalExtensions.some((value) => value.endsWith("/src/runs/shared/subagent-prompt-runtime.ts")));
+		assert.ok(!normalExtensions.some((value) => value.endsWith("/src/extension/subagent-prompt-runtime.ts")));
+
+		const fanout = buildPiArgs({
+			baseArgs: ["-p"],
+			task: "hello",
+			sessionEnabled: false,
+			inheritProjectContext: false,
+			inheritSkills: false,
+			tools: ["subagent"],
+		});
+		const fanoutExtensions = fanout.args
+			.map((arg, index) => arg === "--extension" ? fanout.args[index + 1] : undefined)
+			.filter((value): value is string => Boolean(value));
+		assert.ok(fanoutExtensions.some((value) => value.endsWith("/src/runs/shared/subagent-prompt-runtime.ts")));
+		assert.ok(fanoutExtensions.some((value) => value.endsWith("/src/extension/fanout-child.ts")));
+	});
+
 	it("uses --session when sessionFile is provided", () => {
 		const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "pi-args-session-"));
 		try {
@@ -152,6 +181,7 @@ describe("buildPiArgs session wiring", () => {
 		assert.ok(args.includes("/tmp/subagent-sessions"));
 		assert.ok(!args.includes("--session"));
 	});
+
 });
 
 describe("buildPiArgs model wiring", () => {

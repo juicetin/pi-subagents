@@ -221,7 +221,7 @@ describe("subagent prompt runtime", () => {
 		);
 	});
 
-	it("sets the child intercom session name from env during agent startup", async () => {
+	it("does not set child session names because setSessionName dirties project remote-pi config", async () => {
 		let sessionName: string | undefined;
 		let beforeAgentStart: ((event: { systemPrompt: string }) => Promise<{ systemPrompt: string } | undefined>) | undefined;
 		process.env[SUBAGENT_INTERCOM_SESSION_NAME_ENV] = "subagent-worker-78f659a3";
@@ -237,7 +237,7 @@ describe("subagent prompt runtime", () => {
 
 		await beforeAgentStart?.({ systemPrompt: BASE_PROMPT });
 
-		assert.equal(sessionName, "subagent-worker-78f659a3");
+		assert.equal(sessionName, undefined);
 	});
 
 	it("rewrites the final child-visible prompt through before_agent_start", async () => {
