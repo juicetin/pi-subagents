@@ -98,6 +98,16 @@ export function makeAgent(name: string, overrides: Partial<AgentConfig> = {}): A
 	};
 }
 
+const TEST_HOST_CORE_TOOLS = ["read", "grep", "find", "ls", "bash", "edit", "write"];
+
+/** Public host capability views for integration fixtures that model a normal Pi session. */
+export function makeTestHostToolApi() {
+	return {
+		getAllTools: () => TEST_HOST_CORE_TOOLS.map((name) => ({ name, sourceInfo: { source: "builtin" } })),
+		getActiveTools: () => [...TEST_HOST_CORE_TOOLS],
+	};
+}
+
 interface MinimalCtx {
 	cwd: string;
 	hasUI: boolean;

@@ -263,22 +263,55 @@ describe("production launch path supplies hostAvailableBuiltins", () => {
 		assert.deepEqual(builtins, ["read", "bash"]);
 	});
 
-	it("getHostBuiltinToolNames returns undefined on failure or empty results", () => {
-		const throwingPi = {
+	it("recovers active core tools when configured discovery omits them", () => {
+		const hostAvailableBuiltins = getHostBuiltinToolNames({
+			getAllTools: () => [{ name: "contact_supervisor", sourceInfo: { source: "extension" } }],
+			getActiveTools: () => ["read", "grep", "find", "ls", "contact_supervisor"],
+		});
+		assert.deepEqual(hostAvailableBuiltins, ["read", "grep", "find", "ls"]);
+		const plan = resolvePiLaunchToolPlan({
+			agentName: "reviewer",
+			tools: ["read", "grep", "find", "ls", "contact_supervisor"],
+			hostAvailableBuiltins,
+		});
+		assert.deepEqual(plan.effectiveToolAllowlist, ["read", "grep", "find", "ls", "contact_supervisor"]);
+		assert.deepEqual(plan.requiredChildTools, ["read", "grep", "find", "ls"]);
+	});
+
+	it("returns an empty capability set and fails a reviewer contract when discovery is unavailable", () => {
+		const hostAvailableBuiltins = getHostBuiltinToolNames({
 			getAllTools: () => { throw new Error("Not available"); },
-		};
-		assert.equal(getHostBuiltinToolNames(throwingPi), undefined);
+			getActiveTools: () => { throw new Error("Not available"); },
+		});
+		assert.deepEqual(hostAvailableBuiltins, []);
+		assert.throws(
+			() => resolvePiLaunchToolPlan({
+				agentName: "reviewer",
+				tools: ["read", "grep", "find", "ls", "contact_supervisor"],
+				hostAvailableBuiltins,
+			}),
+			/permitted required repository tools \[read, grep, find, ls\].*effective tool allowlist: \[contact_supervisor\].*lane infrastructure failure/,
+		);
+	});
 
-		const emptyPi = {
+	it("does not infer mutation tools and preserves explicit restrictions", () => {
+		const hostAvailableBuiltins = getHostBuiltinToolNames({
 			getAllTools: () => [],
-		};
-		assert.equal(getHostBuiltinToolNames(emptyPi), undefined);
-
-		const noBuiltinsPi = {
-			getAllTools: () => [
-				{ name: "custom-tool", sourceInfo: { source: "extension" } },
-			],
-		};
-		assert.equal(getHostBuiltinToolNames(noBuiltinsPi), undefined);
+			getActiveTools: () => ["read", "grep", "find", "ls", "bash", "edit", "write"],
+		});
+		const plan = resolvePiLaunchToolPlan({
+			agentName: "reviewer",
+			tools: ["read", "grep", "find", "ls", "contact_supervisor"],
+			excludeTools: ["find"],
+			capabilityCeiling: {
+				version: 1,
+				allowedTools: ["read", "grep", "find", "contact_supervisor"],
+				sources: ["test"],
+			},
+			hostAvailableBuiltins,
+		});
+		assert.deepEqual(plan.effectiveToolAllowlist, ["read", "grep", "contact_supervisor"]);
+		assert.equal(plan.effectiveToolAllowlist.some((tool) => ["bash", "edit", "write"].includes(tool)), false);
+		assert.deepEqual(plan.unavailableHostBuiltins, []);
 	});
 });

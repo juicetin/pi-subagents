@@ -347,24 +347,26 @@ export function resolvePermissionSystemExtension(): string | undefined {
  * intersect known core slots with what the host actually supports. Wrapped
  * core slots count regardless of source; host-specific builtins count too.
  *
- * Returns `undefined` when builtin tool discovery fails or yields nothing,
- * so callers skip the intersection (fail-safe to allowing all declared tools).
- * This handles test mocks without proper tool registration and hosts whose
- * getAllTools() throws before extensions load.
+ * Configured definitions include inactive core slots. Active names recover
+ * core tools from hosts whose configured snapshot is incomplete. An empty
+ * result is authoritative so review and scout contracts fail before launch.
  */
-export function getHostBuiltinToolNames(pi: Pick<ExtensionAPI, "getAllTools">): string[] | undefined {
+export function getHostBuiltinToolNames(
+	pi: Pick<ExtensionAPI, "getAllTools"> & Partial<Pick<ExtensionAPI, "getActiveTools">>,
+): string[] {
+	const builtins = new Set<string>();
 	try {
-		const builtins = pi
-			.getAllTools()
-			.filter((tool) => {
-				const source = (tool.sourceInfo as { source?: string } | undefined)?.source;
-				return source === "builtin" || PI_BUILTIN_TOOL_NAMES.has(tool.name);
-			})
-			.map((tool) => tool.name);
-		return builtins.length > 0 ? builtins : undefined;
-	} catch {
-		return undefined;
-	}
+		for (const tool of pi.getAllTools()) {
+			const source = (tool.sourceInfo as { source?: string } | undefined)?.source;
+			if (source === "builtin" || PI_BUILTIN_TOOL_NAMES.has(tool.name)) builtins.add(tool.name);
+		}
+	} catch {}
+	try {
+		for (const name of pi.getActiveTools?.() ?? []) {
+			if (PI_BUILTIN_TOOL_NAMES.has(name)) builtins.add(name);
+		}
+	} catch {}
+	return [...builtins];
 }
 
 export function resolvePiLaunchToolPlan(

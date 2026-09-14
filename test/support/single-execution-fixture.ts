@@ -21,6 +21,7 @@ import {
 	removeTempDir,
 	makeAgentConfigs,
 	makeAgent,
+	makeTestHostToolApi,
 	resolveMockPiCallArgs,
 	tryImport,
 } from "./helpers.ts";
@@ -357,7 +358,7 @@ export function installSingleExecutionHooks() {
 		childRuntime?: ChildRuntimeConfig,
 	) {
 		return createSubagentExecutor!({
-			pi: { events: piEvents, getSessionName: () => undefined },
+			pi: { events: piEvents, getSessionName: () => undefined, ...makeTestHostToolApi() },
 			...(childRuntime ? { childRuntime } : {}),
 			state: {
 				baseCwd: tempDir,

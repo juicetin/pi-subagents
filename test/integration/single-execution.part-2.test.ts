@@ -33,6 +33,7 @@ import {
 	makeAgentConfigs,
 	makeAgent,
 	makeMinimalCtx,
+	makeTestHostToolApi,
 	events,
 	resolveMockPiCallArgs,
 } from "../support/helpers.ts";
@@ -867,6 +868,7 @@ if (!fs.existsSync(${JSON.stringify(holdPath)})) { console.log('{}'); } else {
 			registerMessageRenderer() {},
 			sendMessage() {},
 			getSessionName() { return undefined; },
+			...makeTestHostToolApi(),
 		}, {
 			get(target, prop) {
 				if (prop in target) return target[prop as keyof typeof target];

@@ -443,6 +443,7 @@ Ambient extensions depend on where the child runs. Foreground children are sessi
 
 More rules:
 
+- Native launches confirm known Pi core tool names against both the host's configured tool definitions and its active tool names. A tool reported by either view remains eligible for an explicit child allowlist. If neither view confirms a still-permitted repository tool requested by a reviewer or scout, the launch fails before child execution and identifies the missing tools, requested tools, and effective allowlist. Capability ceilings and `excludeTools` remain authoritative restrictions.
 - `mcp:` entries are split out and forwarded as direct MCP selections without granting normal builtins unless those builtins are also listed.
 - Path-like `tools` entries, such as extension paths or `.ts`/`.js` files, are treated as tool-extension paths rather than tool names.
 - Internal runtime tools such as `structured_output` are added to an explicit allowlist only when their contract is active.

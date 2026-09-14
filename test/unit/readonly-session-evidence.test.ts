@@ -196,6 +196,37 @@ describe("native 0.85.1 factory evidence (synthetic transport, real configured M
 		});
 	}
 
+	it("launches a fresh reviewer with active-only repository tool evidence", async () => fixture(async ({ l, factory, captured }) => {
+		writeFileSync(join(l.cwd, "packet.md"), "REVIEW_PACKET_MARKER\n");
+		const hostAvailableBuiltins = getHostBuiltinToolNames({
+			getAllTools: () => [{ name: "ipython", sourceInfo: { source: "builtin" } }],
+			getActiveTools: () => ["read", "grep", "find", "ls"],
+		});
+		const toolNames = ["read", "grep", "find", "ls"];
+		const built = buildInProcessChildLaunch({
+			cwd: l.cwd, host: "parent", sessionEnabled: false, model: l.model,
+			tools: toolNames, hostAvailableBuiltins, allowNestedSubagents: false, waitToolEnabled: false,
+			inheritProjectContext: false, inheritGlobalContext: false, inheritSkills: false,
+			parentSessionId: "repository-tools-parent", runId: "repository-tools-review", childAgentName: "reviewer", childIndex: 0,
+			systemPrompt: "Inspect only the exact repository packet.",
+		});
+		assert.deepEqual(built.session.tools, toolNames);
+		const child = await factory.create(built.session);
+		const session = captured.at(-1)!.session;
+		assert.deepEqual(session.getActiveToolNames(), toolNames);
+		const execute = async (name: string, params: Record<string, unknown>) => {
+			const definition = session.getToolDefinition(name);
+			assert.ok(definition, `${name} definition is available`);
+			const result = await definition.execute(`${name}-call`, params, undefined, undefined, { cwd: l.cwd } as never);
+			return result.content.map((part) => part.type === "text" ? part.text : "").join("\n");
+		};
+		assert.match(await execute("read", { path: "packet.md" }), /REVIEW_PACKET_MARKER/);
+		assert.match(await execute("grep", { pattern: "REVIEW_PACKET_MARKER", path: "." }), /packet\.md/);
+		assert.match(await execute("find", { pattern: "**\/*.md", path: "." }), /packet\.md/);
+		assert.match(await execute("ls", { path: "." }), /packet\.md/);
+		await child.dispose();
+	}));
+
 	it("executes an auto-discovered builtin override from an explicit reviewer tool allowlist", async () => fixture(async ({ l, factory, captured, requests, setResponses, agentDir }) => {
 		const extensionDir = join(agentDir, "extensions");
 		mkdirSync(extensionDir);
