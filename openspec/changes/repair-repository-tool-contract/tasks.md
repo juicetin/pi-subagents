@@ -21,4 +21,4 @@
 
 ## 5. Local delivery
 
-- [ ] 5.1 Review the task-owned diff for scope and documentation sync, commit all OpenSpec, code, tests, and documentation on `fm/pi-subagents-repository-tools-contract`, and verify the branch is clean and fast-forwardable onto local `main` without pushing or opening a pull request
+- [x] 5.1 Review the task-owned diff for scope and documentation sync, commit all OpenSpec, code, tests, and documentation on `fm/pi-subagents-repository-tools-contract`, and verify the branch is clean and fast-forwardable onto local `main` without pushing or opening a pull request

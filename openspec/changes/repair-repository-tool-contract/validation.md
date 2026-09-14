@@ -1,6 +1,6 @@
 # Validation Evidence
 
-Updated: 2026-09-14T21:29:23+10:00
+Updated: 2026-09-14T21:34:01+10:00
 
 ## Deterministic checks
 
@@ -47,3 +47,12 @@ The terminal workflow receipt is at `/tmp/pi-subagents-uid-1000/async-subagent-r
 Firstmate instruction `001.msg`, dated 2026-09-14T11:27:39Z, reported that the bridge call was looping while its event buffer overflowed. It required preserving this evidence, stopping that diagnostic path, continuing with bounded offline inspection and tests, and not restarting or mutating shared services. The message was moved to the inbox `handled/` directory after processing.
 
 The bounded offline replacement is the passing native Pi 0.85.1 test above. It creates a fresh reviewer child through the production launch builder, confirms the exact active menu, resolves each real Pi tool definition, and executes all four read-only repository tools. No shared service was restarted or changed.
+
+## Local delivery
+
+- Reviewed the complete staged diff for scope, documentation sync, and whitespace errors.
+- Committed the implementation and all OpenSpec, test, and documentation files as `60a7b37887cc779564feeb0008ca6b000eca3e2c`.
+- Integrated local `main` in merge commit `85b7d51b64ccd63137b3eff54aac3c00f749277a`. Its older child-process path patch was already superseded by the current in-process child-session architecture, so conflict resolution retained the current runtime hooks and tested session-name behavior.
+- Re-ran type checking, the 52-test prompt-runtime suite, the 18-test tool-plan suite, the fresh native reviewer proof, and strict OpenSpec validation after the merge; all passed.
+- Verified both local `main` (`ff0ee07700e4c71da220f917dcb0d5216d6c3eff`) and fetched `origin/main` (`47bae7f78d4a6993fd620963a9ecc1aceff4802f`) are ancestors of the delivery branch. Local `main` can therefore fast-forward to the branch.
+- Did not push, open a pull request, restart shared services, or operate Herdr.
